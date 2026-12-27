@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>双耳取水杯 · brickbot 搭建手册</title>
+<style>/* BRICK_STYLES */</style>
+</head>
+<body>
+<header>
+  <div class="wrap flex between">
+    <div class="brand flex">
+      <svg width="42" height="39" viewBox="0 0 42 39" aria-hidden="true">
+        <path fill="#153d37" d="m2 16 12-7 26 12v10l-12 7L2 26z"/>
+        <path fill="#00765b" d="M2 16l12-7 26 12-12 7z"/>
+        <path fill="#15b48f" d="m2 16 26 12v10L2 26z"/>
+        <g fill="#ffc064" stroke="#153d37" stroke-width="1.3">
+          <path d="M10 8v5c0 4 12 4 12 0V8"/>
+          <ellipse cx="16" cy="8" rx="6" ry="3"/>
+          <path d="M23 14v5c0 4 12 4 12 0v-5"/>
+          <ellipse cx="29" cy="14" rx="6" ry="3"/>
+        </g>
+      </svg>
+      brickbot
+    </div>
+    <div class="flex"><span id="saved" class="minor"></span><button id="print">打印清单</button></div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="heading flex between">
+    <div>
+      <p class="overline">搭建手册　/　水杯</p>
+      <h1>双耳取水杯</h1>
+      <p class="sub" id="facts"></p>
+    </div>
+    <nav class="switcher" aria-label="选择手册内容">
+      <button data-tab="build" aria-controls="build" aria-pressed="true">看图搭建</button>
+      <button data-tab="parts" aria-controls="parts" aria-pressed="false">清点零件</button>
+      <button data-tab="measure" aria-controls="measure" aria-pressed="false">估算容量</button>
+    </nav>
+  </section>
+  <noscript>请启用本地 JavaScript 来显示图纸，或查看仓库中的 reference/water-tool/instructions.md。</noscript>
+
+  <section id="build" aria-label="搭建步骤">
+    <div class="spread">
+      <div class="stage card">
+        <div class="tools flex between">
+          <strong id="drawing-caption"></strong>
+          <div class="switcher small">
+            <button id="iso" aria-pressed="true">立体</button>
+            <button id="plan" aria-pressed="false">俯视</button>
+          </div>
+        </div>
+        <svg id="model" role="img" aria-label="取水杯装配示意图" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="drawing-key" class="minor"></div>
+        <div id="steps" aria-label="选择步骤" role="group"></div>
+      </div>
+      <div class="card detail">
+        <div class="flex between"><span class="overline" id="progress-label"></span><button class="plain" id="clear-progress">重置进度</button></div>
+        <progress id="progress" aria-label="已搭好步骤" value="0" max="9"></progress>
+        <div aria-live="polite">
+          <h2 id="title"></h2>
+          <p class="copy" id="instruction"></p>
+        </div>
+        <h3 id="summary"></h3>
+        <div id="step-parts"></div>
+        <button class="primary" id="action"></button>
+        <div class="flex between" id="paging">
+          <button id="previous">← 上一步</button>
+          <button id="next">下一步 →</button>
+        </div>
+        <button id="to-parts" class="plain"></button>
+      </div>
+    </div>
+    <p class="footnote">图中按凸点网格简化外形。先看俯视图对齐接缝，再按顺序逐件按紧。说明图使用 LDraw 的零件编号和颜色编号。</p>
+  </section>
+
+  <section id="parts" class="card wide" aria-label="备料清单" hidden>
+    <div class="flex between">
+      <div><p class="overline">备料清单</p><h2 id="stock-title" aria-live="polite"></h2></div>
+      <div class="flex"><button id="clear-stock">清空数量</button><button class="primary" id="csv">导出缺件 CSV</button></div>
+    </div>
+    <p class="copy">把手边已有的数量填在右侧。同一款砖有不同颜色，分开清点。多出来的砖不会抵扣其他颜色。</p>
+    <div class="ledger" id="ledger"></div>
+    <p id="warning" role="alert" hidden>请填写 0 到 9999999 之间的整数。</p>
+    <div class="flex between"><span class="minor" id="stock-note"></span><button id="to-build">回到图纸 →</button></div>
+  </section>
+
+  <section id="measure" class="spread" aria-label="容量估算" hidden>
+    <div class="card stage side">
+      <p class="overline">内腔剖面 · 示意</p>
+      <div class="vessel">
+        <div class="level" id="water"></div>
+        <div class="base-studs"></div>
+        <span class="depth" id="depth"></span>
+      </div>
+      <div class="minor" id="interior"></div>
+    </div>
+    <div class="card detail">
+      <p class="overline">按无缝、不漏水的假设估算</p>
+      <h2><label for="volume">装入 <output id="amount" for="volume"></output> mL</label></h2>
+      <input type="range" id="volume" min="50" max="700" step="10" value="500">
+      <div class="flex between minor"><span>50 mL</span><span>700 mL</span></div>
+      <p class="result" id="margin" role="status"></p>
+      <button id="target">回到 500 mL</button>
+      <h3>容积怎么算？</h3>
+      <p id="how" class="copy"></p>
+      <p class="footnote">几何计算只描述空间。实物接缝是否漏水、握持耳能承受多大的力，仍需实际测量。</p>
+    </div>
+  </section>
+  <footer class="flex between"><span>brickbot · 参考模型 01</span><span>非 LEGO 官方项目 · 数据来自仓库中的 water-tool</span></footer>
+</main>
+<script type="application/json" id="design">BRICK_DATA</script>
+<script>
+/* BRICK_CORE */
+/* BRICK_DRAW */
+/* BRICK_APP */
+</script>
+</body>
+</html>

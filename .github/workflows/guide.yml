@@ -1,0 +1,46 @@
+name: Build guide
+
+on:
+  push:
+    branches: [main, master]
+    paths: ["guide/**", "docs/guide.svg", "scripts/build_cover.cjs", "examples/WaterTool.html", "scripts/build_guide.py", "tests/test_guide.py", "tests/guide.test.cjs", "reference/water-tool/*.json", "reference/water-tool/bom.csv", ".github/workflows/guide.yml"]
+  pull_request:
+    paths: ["guide/**", "docs/guide.svg", "scripts/build_cover.cjs", "examples/WaterTool.html", "scripts/build_guide.py", "tests/test_guide.py", "tests/guide.test.cjs", "reference/water-tool/*.json", "reference/water-tool/bom.csv", ".github/workflows/guide.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  booklet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /guide/
+            /docs/guide.svg
+            /scripts/build_cover.cjs
+            /scripts/build_guide.py
+            /examples/WaterTool.html
+            /tests/test_guide.py
+            /tests/guide.test.cjs
+            /reference/water-tool/assembly.json
+            /reference/water-tool/bom.csv
+            /reference/water-tool/bom.json
+            /reference/water-tool/capacity.json
+            /reference/water-tool/steps.json
+            /reference/water-tool/validation.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: python -B scripts/build_guide.py --check
+      - run: python -B -m unittest discover -s tests -p test_guide.py -v
+      - run: node scripts/build_cover.cjs --check
+      - run: node --test tests/guide.test.cjs

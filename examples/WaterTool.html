@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>双耳取水杯 · brickbot 搭建手册</title>
+<style>:root {
+  --ink:#183a36; --text:#415b56; --green:#006853; --mint:#e0f5e9;
+  --line:#d7e3dc; --wash:#eff3ee; --paper:#fff; --red:#9e371e;
+  color:var(--ink); background:#f3f6f2;
+  font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+[hidden] {display:none!important}
+button,input {font:inherit;color:inherit}
+button {display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 15px;
+  font-size:.92rem;font-weight:600;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--paper)}
+button:hover {border-color:var(--green);color:var(--green);background:#effaf5}
+button:disabled {cursor:default;opacity:.52}
+button:focus-visible,input:focus-visible {outline:3px solid #208aba;outline-offset:3px}
+button.primary {color:white;background:var(--green);border-color:var(--green);min-height:46px}
+button.primary:hover {background:#014b3e}
+button.plain {background:none;border:none;color:var(--green);padding:5px 0;min-height:34px;font-size:.87rem}
+button.plain:hover {text-decoration:underline}
+.flex {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between {justify-content:space-between}
+.wrap {max-width:1110px;width:calc(100% - 64px);margin:auto}
+header {background:var(--paper);border-bottom:1px solid var(--line)}
+header .wrap {min-height:72px;padding-block:12px}
+.brand {gap:8px;font-size:1.45rem;font-weight:800;letter-spacing:-.055em}
+.minor,.footnote {color:var(--text);font-size:.855rem}
+.footnote {line-height:1.75;margin-top:18px}
+.heading {margin:30px 0 22px;align-items:flex-end;gap:19px}
+.overline {color:var(--green);font-size:.79rem;letter-spacing:.09em;font-weight:700}
+h1 {font-size:clamp(2rem,4vw,2.85rem);line-height:1.18;margin:5px 0 9px;letter-spacing:-.035em}
+h2 {font-size:clamp(1.43rem,2.28vw,1.8rem);line-height:1.35;margin:12px 0;letter-spacing:-.02em}
+h3 {font-size:1rem;margin-top:22px;margin-bottom:9px}
+.copy,.sub {line-height:1.75;color:var(--text);font-size:.96rem}
+.switcher {border:1px solid var(--line);background:#e7ede7;border-radius:13px;padding:4px;display:flex;gap:3px}
+.switcher button {background:none;border-color:transparent;color:var(--text);flex:1;white-space:nowrap}
+.switcher button[aria-pressed=true] {box-shadow:0 1px 4px #122f2919;color:var(--green);background:white}
+.switcher.small button {min-height:31px;padding:5px 12px;font-size:.82rem}
+.spread {display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+.card {border:1px solid var(--line);border-radius:19px;padding:26px 30px;background:var(--paper);min-width:0}
+.stage {padding:21px 24px 23px;display:flex;flex-direction:column;align-items:stretch;
+  background-color:#fbfcfa;background-image:radial-gradient(#c9d5ce89 .85px,transparent .95px);background-size:15px 15px}
+.tools {font-size:.94rem}
+#model {width:100%;height:clamp(300px,43vh,435px);max-width:100%;flex-grow:1;min-height:0;display:block}
+#drawing-key {text-align:center;margin-bottom:20px}
+#steps {display:grid;grid-template-columns:1.6fr repeat(9,minmax(0,1fr));gap:6px}
+#steps button {font-size:.88rem;padding:6px 1px;position:relative}
+#steps .complete {background:var(--mint)}
+#steps .complete::after {content:"";width:6px;height:6px;background:#008761;border-radius:50%;position:absolute;right:4px;top:4px}
+#steps [aria-pressed=true] {background:var(--ink);color:white;border-color:var(--ink)}
+#steps .complete[aria-pressed=true]::after {background:white}
+.detail {display:flex;flex-direction:column}
+progress {appearance:none;border:none;border-radius:6px;overflow:hidden;width:100%;height:7px;margin:6px 0 14px;color:var(--green);background:var(--wash)}
+progress::-webkit-progress-bar {background:var(--wash)}
+progress::-webkit-progress-value {background:var(--green)}
+progress::-moz-progress-bar {background:var(--green)}
+#step-parts {margin-bottom:24px}
+#step-parts button,.part-summary {width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:12px;
+  text-align:left;align-items:center;min-height:59px;border-radius:11px;padding:9px 13px;border:1px solid var(--line)}
+#step-parts button + button,.part-summary + .part-summary {margin-top:7px}
+#step-parts small,.sku small {font-weight:450;color:var(--text);display:block;line-height:1.35}
+#step-parts [aria-pressed=true] {background:var(--mint);border-color:var(--green)}
+.sample {width:23px;height:22px;border-radius:6px;background:var(--color);border:1px solid #182b3333;
+  box-shadow:inset 0 -4px #0002;display:inline-block}
+.c71 {--color:#a0a5a9}
+.c72 {--color:#636767}
+.c19 {--color:#e4cd9e}
+#action {margin-top:auto}
+#paging {margin:10px 0}
+#paging button {flex:1}
+#to-parts {align-self:center;margin-top:7px}
+.wide {padding:30px 35px}
+.ledger {margin:19px 0;border-top:1px solid var(--line)}
+.line {display:grid;align-items:center;grid-template-columns:minmax(220px,1fr) 60px 110px 70px;column-gap:14px;
+  min-height:62px;padding:7px 12px;border-bottom:1px solid var(--line)}
+.line > :not(:first-child) {text-align:center}
+.line.labels {min-height:35px;color:var(--text);font-size:.87rem;background:#f3f7f4}
+.line input {min-width:0;width:100%;background:white;border:1px solid #a6b9b2;border-radius:8px;padding:6px 8px}
+.line input[aria-invalid=true] {border-color:var(--red);color:var(--red);background:#fff4ed}
+.line output {color:#965014;font-weight:650}
+.line output.full {color:var(--green)}
+.sku {display:flex;align-items:center;gap:14px}
+.sku .sample {flex:none}
+#warning {color:var(--red);margin:10px 0}
+.side {display:flex;align-items:center;justify-content:center;gap:30px;background-color:#f8fcfb}
+.vessel {position:relative;isolation:isolate;width:min(73%,330px);aspect-ratio:96/70.4;border:11px solid #73817f;
+  box-sizing:content-box;border-top:0;border-radius:0 0 8px 8px}
+.vessel::before,.vessel::after {content:"";position:absolute;background:#d0b373;width:16%;height:10px;top:10%;z-index:-1}
+.vessel::before {right:100%}
+.vessel::after {left:100%}
+.level {position:absolute;bottom:0;left:0;right:0;background:#a8dfec;border-top:3px solid #177791}
+.base-studs {position:absolute;bottom:0;width:100%;height:2.3%;background:repeating-linear-gradient(90deg,transparent 0 1.668%, #73817f 1.668% 6.666%,transparent 6.666% 8.333%)}
+.depth {position:absolute;top:47%;width:100%;text-align:center;font-size:1.2rem;font-weight:700;color:#10464a}
+#volume {width:100%;margin:15px 0 4px;accent-color:var(--green)}
+.result {background:var(--mint);border-radius:13px;padding:16px;margin:20px 0;color:var(--green);font-weight:600}
+.result.over {background:#ffedd0;color:#874110}
+footer {border-top:1px solid var(--line);margin:28px 0;padding:22px 0;color:var(--text);font-size:.82rem}
+@media(max-width:940px){
+  .wrap {width:calc(100% - 38px)}
+  .spread {grid-template-columns:1.24fr 1fr}
+  .card {padding:18px}
+  #steps {gap:4px}
+  #steps button {font-size:.8rem}
+}
+@media(max-width:770px) {
+  .spread {grid-template-columns:1fr}
+  .heading {align-items:stretch;flex-direction:column;margin-top:20px}
+  .switcher:not(.small) {align-self:stretch}
+  .stage {padding:16px}
+  #model {height:clamp(230px,73vw,340px)}
+  .side {padding-block:32px}
+  .line {grid-template-columns:minmax(155px,1fr) 41px 80px 46px;gap:9px;padding-inline:4px}
+}
+@media(max-width:480px){
+  .wrap {width:calc(100% - 26px)}
+  .card {padding:14px}
+  .side {padding-block:25px}
+  .heading {gap:12px;margin-bottom:14px}
+  #saved {display:none}
+  .switcher button {font-size:.85rem;padding:5px}
+  .switcher.small button {padding:5px 9px}
+  .spread {gap:12px}
+  #model {flex-grow:0}
+  #steps {grid-template-columns:repeat(5,1fr);gap:5px}
+  #steps button {min-height:34px}
+  #drawing-key {margin-bottom:12px}
+  .sku {gap:6px;align-items:flex-start}
+  .sample {width:15px;height:15px;border-radius:4px}
+  .line {grid-template-columns:minmax(90px,1fr) 30px 57px 34px;gap:6px;font-size:.85rem;padding-inline:0}
+  .line.labels {font-size:.8rem}
+  .line input {padding-inline:2px;font-size:1rem}
+  .line small {font-size:.74rem}
+  .minor,.footnote {font-size:.8rem}
+  .brand {font-size:1.19rem}
+  h2 {margin-block:9px}
+}
+@media print{
+  :root {font-size:12pt;background:#fff}
+  header,footer,button,#build,#measure,.switcher,.overline,#warning {display:none!important}
+  .heading {margin-top:0}
+  .wrap {width:100%}
+  #parts[hidden],#parts {display:block!important;border:none;padding:0}
+  .line {grid-template-columns:1fr 5em 6em 5em;break-inside:avoid}
+  .line input {border:0}
+}</style>
+</head>
+<body>
+<header>
+  <div class="wrap flex between">
+    <div class="brand flex">
+      <svg width="42" height="39" viewBox="0 0 42 39" aria-hidden="true">
+        <path fill="#153d37" d="m2 16 12-7 26 12v10l-12 7L2 26z"/>
+        <path fill="#00765b" d="M2 16l12-7 26 12-12 7z"/>
+        <path fill="#15b48f" d="m2 16 26 12v10L2 26z"/>
+        <g fill="#ffc064" stroke="#153d37" stroke-width="1.3">
+          <path d="M10 8v5c0 4 12 4 12 0V8"/>
+          <ellipse cx="16" cy="8" rx="6" ry="3"/>
+          <path d="M23 14v5c0 4 12 4 12 0v-5"/>
+          <ellipse cx="29" cy="14" rx="6" ry="3"/>
+        </g>
+      </svg>
+      brickbot
+    </div>
+    <div class="flex"><span id="saved" class="minor"></span><button id="print">打印清单</button></div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="heading flex between">
+    <div>
+      <p class="overline">搭建手册　/　水杯</p>
+      <h1>双耳取水杯</h1>
+      <p class="sub" id="facts"></p>
+    </div>
+    <nav class="switcher" aria-label="选择手册内容">
+      <button data-tab="build" aria-controls="build" aria-pressed="true">看图搭建</button>
+      <button data-tab="parts" aria-controls="parts" aria-pressed="false">清点零件</button>
+      <button data-tab="measure" aria-controls="measure" aria-pressed="false">估算容量</button>
+    </nav>
+  </section>
+  <noscript>请启用本地 JavaScript 来显示图纸，或查看仓库中的 reference/water-tool/instructions.md。</noscript>
+
+  <section id="build" aria-label="搭建步骤">
+    <div class="spread">
+      <div class="stage card">
+        <div class="tools flex between">
+          <strong id="drawing-caption"></strong>
+          <div class="switcher small">
+            <button id="iso" aria-pressed="true">立体</button>
+            <button id="plan" aria-pressed="false">俯视</button>
+          </div>
+        </div>
+        <svg id="model" role="img" aria-label="取水杯装配示意图" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="drawing-key" class="minor"></div>
+        <div id="steps" aria-label="选择步骤" role="group"></div>
+      </div>
+      <div class="card detail">
+        <div class="flex between"><span class="overline" id="progress-label"></span><button class="plain" id="clear-progress">重置进度</button></div>
+        <progress id="progress" aria-label="已搭好步骤" value="0" max="9"></progress>
+        <div aria-live="polite">
+          <h2 id="title"></h2>
+          <p class="copy" id="instruction"></p>
+        </div>
+        <h3 id="summary"></h3>
+        <div id="step-parts"></div>
+        <button class="primary" id="action"></button>
+        <div class="flex between" id="paging">
+          <button id="previous">← 上一步</button>
+          <button id="next">下一步 →</button>
+        </div>
+        <button id="to-parts" class="plain"></button>
+      </div>
+    </div>
+    <p class="footnote">图中按凸点网格简化外形。先看俯视图对齐接缝，再按顺序逐件按紧。说明图使用 LDraw 的零件编号和颜色编号。</p>
+  </section>
+
+  <section id="parts" class="card wide" aria-label="备料清单" hidden>
+    <div class="flex between">
+      <div><p class="overline">备料清单</p><h2 id="stock-title" aria-live="polite"></h2></div>
+      <div class="flex"><button id="clear-stock">清空数量</button><button class="primary" id="csv">导出缺件 CSV</button></div>
+    </div>
+    <p class="copy">把手边已有的数量填在右侧。同一款砖有不同颜色，分开清点。多出来的砖不会抵扣其他颜色。</p>
+    <div class="ledger" id="ledger"></div>
+    <p id="warning" role="alert" hidden>请填写 0 到 9999999 之间的整数。</p>
+    <div class="flex between"><span class="minor" id="stock-note"></span><button id="to-build">回到图纸 →</button></div>
+  </section>
+
+  <section id="measure" class="spread" aria-label="容量估算" hidden>
+    <div class="card stage side">
+      <p class="overline">内腔剖面 · 示意</p>
+      <div class="vessel">
+        <div class="level" id="water"></div>
+        <div class="base-studs"></div>
+        <span class="depth" id="depth"></span>
+      </div>
+      <div class="minor" id="interior"></div>
+    </div>
+    <div class="card detail">
+      <p class="overline">按无缝、不漏水的假设估算</p>
+      <h2><label for="volume">装入 <output id="amount" for="volume"></output> mL</label></h2>
+      <input type="range" id="volume" min="50" max="700" step="10" value="500">
+      <div class="flex between minor"><span>50 mL</span><span>700 mL</span></div>
+      <p class="result" id="margin" role="status"></p>
+      <button id="target">回到 500 mL</button>
+      <h3>容积怎么算？</h3>
+      <p id="how" class="copy"></p>
+      <p class="footnote">几何计算只描述空间。实物接缝是否漏水、握持耳能承受多大的力，仍需实际测量。</p>
+    </div>
+  </section>
+  <footer class="flex between"><span>brickbot · 参考模型 01</span><span>非 LEGO 官方项目 · 数据来自仓库中的 water-tool</span></footer>
+</main>
+<script type="application/json" id="design">{"capacity":{"base_stud_count":144,"base_studs_displacement_ml":4.169220176949628,"conservative_capacity_ml":644.6371798230505,"fill_depth_for_500ml_mm":54.70586156433915,"gross_ml":648.8064,"interior_mm":[96.0,96.0,70.4],"target_ml":500},"revision":"0e572f30e304","rows":[{"color":72,"depth":2,"height":8,"label":"2 × 12 板","part":"2445","quantity":2,"tone":"深灰","width":12},{"color":71,"depth":2,"height":24,"label":"2 × 6 砖","part":"2456","quantity":12,"tone":"浅灰","width":6},{"color":72,"depth":2,"height":24,"label":"2 × 6 砖","part":"2456","quantity":16,"tone":"深灰","width":6},{"color":71,"depth":2,"height":24,"label":"2 × 8 砖","part":"3007","quantity":12,"tone":"浅灰","width":8},{"color":72,"depth":2,"height":24,"label":"2 × 8 砖","part":"3007","quantity":16,"tone":"深灰","width":8},{"color":72,"depth":2,"height":8,"label":"2 × 4 板","part":"3020","quantity":4,"tone":"深灰","width":4},{"color":19,"depth":4,"height":8,"label":"4 × 8 板","part":"3035","quantity":2,"tone":"米色","width":8},{"color":71,"depth":16,"height":8,"label":"16 × 16 板","part":"91405","quantity":1,"tone":"浅灰","width":16}],"steps":[{"height":0,"note":"找到 16 × 16 的浅灰板，凸点朝上。四边各留两排给杯壁，中间的 12 × 12 格是杯底。","pieces":[{"d":16,"sku":7,"w":16,"x":-8,"z":-8}],"title":"放好底板"},{"height":24.0,"note":"先在前后两边各排两块 2 × 8 深灰砖，左右空隙各用两块 2 × 6 补齐。","pieces":[{"d":6,"sku":2,"w":2,"x":-8,"z":-6},{"d":6,"sku":2,"w":2,"x":-8,"z":0},{"d":6,"sku":2,"w":2,"x":6,"z":-6},{"d":6,"sku":2,"w":2,"x":6,"z":0},{"d":2,"sku":4,"w":8,"x":-8,"z":-8},{"d":2,"sku":4,"w":8,"x":0,"z":-8},{"d":2,"sku":4,"w":8,"x":-8,"z":6},{"d":2,"sku":4,"w":8,"x":0,"z":6}],"title":"围出第一圈"},{"height":48.0,"note":"换浅灰砖。这回长砖在左右两侧，短砖放前后。检查四个角的接缝是否错开。","pieces":[{"d":8,"sku":3,"w":2,"x":-8,"z":-8},{"d":8,"sku":3,"w":2,"x":-8,"z":0},{"d":8,"sku":3,"w":2,"x":6,"z":-8},{"d":8,"sku":3,"w":2,"x":6,"z":0},{"d":2,"sku":1,"w":6,"x":-6,"z":-8},{"d":2,"sku":1,"w":6,"x":0,"z":-8},{"d":2,"sku":1,"w":6,"x":-6,"z":6},{"d":2,"sku":1,"w":6,"x":0,"z":6}],"title":"让四角咬合"},{"height":72.0,"note":"再用深灰砖，长砖放回前后两侧。让每个角的长砖盖住下层的短砖。","pieces":[{"d":6,"sku":2,"w":2,"x":-8,"z":-6},{"d":6,"sku":2,"w":2,"x":-8,"z":0},{"d":6,"sku":2,"w":2,"x":6,"z":-6},{"d":6,"sku":2,"w":2,"x":6,"z":0},{"d":2,"sku":4,"w":8,"x":-8,"z":-8},{"d":2,"sku":4,"w":8,"x":0,"z":-8},{"d":2,"sku":4,"w":8,"x":-8,"z":6},{"d":2,"sku":4,"w":8,"x":0,"z":6}],"title":"交替加高"},{"height":96.0,"note":"浅灰长砖放左右，短砖放前后。轻压四边，检查内壁有没有凸出的砖。","pieces":[{"d":8,"sku":3,"w":2,"x":-8,"z":-8},{"d":8,"sku":3,"w":2,"x":-8,"z":0},{"d":8,"sku":3,"w":2,"x":6,"z":-8},{"d":8,"sku":3,"w":2,"x":6,"z":0},{"d":2,"sku":1,"w":6,"x":-6,"z":-8},{"d":2,"sku":1,"w":6,"x":0,"z":-8},{"d":2,"sku":1,"w":6,"x":-6,"z":6},{"d":2,"sku":1,"w":6,"x":0,"z":6}],"title":"搭第四圈"},{"height":120.0,"note":"深灰长砖放前后，短砖放左右。杯壁仍是两排凸点宽。","pieces":[{"d":6,"sku":2,"w":2,"x":-8,"z":-6},{"d":6,"sku":2,"w":2,"x":-8,"z":0},{"d":6,"sku":2,"w":2,"x":6,"z":-6},{"d":6,"sku":2,"w":2,"x":6,"z":0},{"d":2,"sku":4,"w":8,"x":-8,"z":-8},{"d":2,"sku":4,"w":8,"x":0,"z":-8},{"d":2,"sku":4,"w":8,"x":-8,"z":6},{"d":2,"sku":4,"w":8,"x":0,"z":6}],"title":"搭第五圈"},{"height":144.0,"note":"用浅灰砖围第六圈，长砖放左右。确认杯口四边齐平，留出上层的安装位置。","pieces":[{"d":8,"sku":3,"w":2,"x":-8,"z":-8},{"d":8,"sku":3,"w":2,"x":-8,"z":0},{"d":8,"sku":3,"w":2,"x":6,"z":-8},{"d":8,"sku":3,"w":2,"x":6,"z":0},{"d":2,"sku":1,"w":6,"x":-6,"z":-8},{"d":2,"sku":1,"w":6,"x":0,"z":-8},{"d":2,"sku":1,"w":6,"x":-6,"z":6},{"d":2,"sku":1,"w":6,"x":0,"z":6}],"title":"准备安装握持耳"},{"height":152.0,"note":"在前后两边正中各放一块米色 4 × 8 板，向外露两排凸点。用四块短板填两头，两块长板补左右。","pieces":[{"d":12,"sku":0,"w":2,"x":-8,"z":-6},{"d":12,"sku":0,"w":2,"x":6,"z":-6},{"d":2,"sku":5,"w":4,"x":-8,"z":-8},{"d":2,"sku":5,"w":4,"x":4,"z":-8},{"d":2,"sku":5,"w":4,"x":-8,"z":6},{"d":2,"sku":5,"w":4,"x":4,"z":6},{"d":4,"sku":6,"w":8,"x":-4,"z":-10},{"d":4,"sku":6,"w":8,"x":-4,"z":6}],"title":"夹入两个握持耳"},{"height":176.0,"note":"深灰长砖放左右，短砖放前后，均匀压住下层。检查两侧各露出两排米色凸点。","pieces":[{"d":8,"sku":4,"w":2,"x":-8,"z":-8},{"d":8,"sku":4,"w":2,"x":-8,"z":0},{"d":8,"sku":4,"w":2,"x":6,"z":-8},{"d":8,"sku":4,"w":2,"x":6,"z":0},{"d":2,"sku":2,"w":6,"x":-6,"z":-8},{"d":2,"sku":2,"w":6,"x":0,"z":-8},{"d":2,"sku":2,"w":6,"x":-6,"z":6},{"d":2,"sku":2,"w":6,"x":0,"z":6}],"title":"压住握持耳"}]}</script>
+<script>
+"use strict";
+
+// One inventory row per (LDraw part, colour), even if it occurs in many steps.
+const Brickbook = (() => {
+  function stockCount(value) {
+    const raw = String(value).trim();
+    if (raw === "") return 0;
+    return /^\d{1,7}$/.test(raw) ? Number(raw) : null;
+  }
+
+  function inventory(rows, stock) {
+    const items = rows.map((row, i) => {
+      const own = stockCount(stock[i] ?? 0);
+      if (own === null) throw new RangeError("库存需要填写非负整数");
+      return { ...row, own, need: Math.max(0, row.quantity - own) };
+    });
+    const total = items.reduce((n, row) => n + row.quantity, 0);
+    const missing = items.reduce((n, row) => n + row.need, 0);
+    return { items, total, missing, ready: total - missing };
+  }
+
+  function shortageCSV(items) {
+    // The build step admits only numeric IDs and colour codes.
+    const lines = ["part,color,quantity"];
+    for (const { part, color, need } of items) {
+      if (need > 0) lines.push([part, color, need].join(","));
+    }
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  function stepParts(step) {
+    const counts = new Map();
+    for (const piece of step.pieces) {
+      counts.set(piece.sku, 1 + (counts.get(piece.sku) || 0));
+    }
+    return Array.from(counts.entries()).sort((a, b) => a[0] - b[0]);
+  }
+
+  function level(cap, ml) {
+    // The 50 mL minimum keeps the surface above the 1.6 mm studs.
+    if (!Number.isFinite(ml) || ml < 50 || ml > 700) {
+      throw new RangeError("请选择 50 到 700 mL");
+    }
+    const [width, length, height] = cap.interior_mm;
+    const area = width * length;
+    const displacement = cap.base_studs_displacement_ml;
+    const limit = area * height / 1000 - displacement;
+    const depth = Math.min(height, (ml + displacement) * 1000 / area);
+    return { limit, depth, headroom: height - depth, overflow: Math.max(0, ml - limit) };
+  }
+
+  function restore(data, saved) {
+    const rows = data.rows, steps = data.steps;
+    const current = saved?.current;
+    const target = saved?.target;
+    return {
+      current: Number.isInteger(current) && current >= 0 && current <= steps.length ? current : 0,
+      target: Number.isInteger(target) && target >= 50 && target <= 700 && target % 10 === 0
+        ? target : data.capacity.target_ml,
+      done: steps.map((_, i) => saved?.done?.[i] === true),
+      stock: rows.map((_, i) => stockCount(saved?.stock?.[i] ?? 0) ?? 0),
+      plan: saved?.plan === true
+    };
+  }
+
+  return { stockCount, inventory, shortageCSV, stepParts, level, restore };
+})();
+
+if (typeof module !== "undefined") module.exports = Brickbook;
+"use strict";
+
+// Orthographic views of the reference footprints, in stud pitches and LDU.
+// Each row is top, left, right, stud, outline. Old layers fade in step mode.
+const BrickDraw = (() => {
+  const palette = {
+    19: ["#efd8a1", "#d4b172", "#b38a47", "#ffe8b6", "#775321"],
+    71: ["#c2cbd1", "#a4afb6", "#8b979f", "#dce2e6", "#53636c"],
+    72: ["#77858a", "#5e6c70", "#455356", "#99a6aa", "#334344"],
+    old: ["#e5eae8", "#d7dfdc", "#c8d2cf", "#f2f5f4", "#adbdb7"],
+    active: ["#21ba91", "#079772", "#007559", "#84f1cb", "#004936"]
+  };
+
+  function order(pieces) {
+    // When two faces share the same projected x range, paint the box
+    // further away first. Centre-depth sorting breaks for long corner bricks.
+    const left = p => p.x - p.z - p.d;
+    const right = p => p.x + p.w - p.z;
+    const behind = (a, b) => right(a) > left(b) && left(a) < right(b) &&
+      (a.x + a.w <= b.x || a.z + a.d <= b.z);
+    const rest = [...pieces], sorted = [];
+    while (rest.length) {
+      const idx = rest.findIndex(p => !rest.some(q => behind(q, p)));
+      if (idx < 0) throw new Error("同层投影顺序有误");
+      sorted.push(rest.splice(idx, 1)[0]);
+    }
+    return sorted;
+  }
+
+  const position = (x, z, h, plan) =>
+    plan ? [x * 28, z * 28] : [(x - z) * 19, (x + z) * 10 - h * 1.16];
+
+  function picture(data, current = 0, plan = false, focus = -1) {
+    const count = current || data.steps.length;
+    const layers = data.steps.slice(0, count);
+    const top = layers[count - 1].height;
+    const pictures = [];
+    const viewBox = plan ? "-259 -302 518 604" :
+      [-348, -196 - top * 1.16, 696, 398 + top * 1.16].join(" ");
+    function poly(points, fill) {
+      const corners = points.map(([x, z, h]) => position(x, z, h, plan).join(",")).join(" ");
+      pictures.push('<polygon fill="' + fill + '" points="' + corners + '"/>');
+    }
+    const point = (x, z, h) => [x, z, h];
+    for (let layer = 0; layer < count; layer++) {
+      const { height: h, pieces } = layers[layer];
+      const base = layer > 0 ? layers[layer - 1].height : -8;
+      const covers = layers[layer + 1]?.pieces || [];
+      for (const piece of order(pieces)) {
+        const { sku, x, z, w, d } = piece, row = data.rows[sku];
+        let shade = row.color;
+        if (current > 0 && layer < current - 1) shade = "old";
+        else if (focus >= 0) shade = sku === focus ? "active" : "old";
+        const [surface, light, dark, stud, ink] = palette[shade];
+        pictures.push('<g stroke="' + ink + '" stroke-width="1.08" stroke-linejoin="round"><title>' +
+          row.label + " · " + row.part + " · " + row.tone + " " + row.color + "</title>");
+        const a = point(x, z, h), b = point(x + w, z, h);
+        const c = point(x + w, z + d, h), e = point(x, z + d, h);
+        if (!plan) {
+          const foot = point(x + w, z + d, base);
+          poly([e, c, foot, point(x, z + d, base)], light);
+          poly([b, c, foot, point(x + w, z, base)], dark);
+        }
+        poly([a, b, c, e], surface);
+        // The next layer suppresses any covered studs.
+        for (let i = x; i < x + w; i++) {
+          for (let k = z; k < z + d; k++) {
+            if (covers.some(p => i >= p.x && i < p.x + p.w && k >= p.z && k < p.z + p.d)) continue;
+            const [u, v] = position(i + 0.5, k + 0.5, h, plan);
+            if (!plan) {
+              pictures.push('<ellipse cx="' + u + '" cy="' + v + '" rx="8" ry="4.2" fill="' + dark + '"/>');
+            }
+            pictures.push('<ellipse cx="' + u + '" cy="' + (plan ? v : v - 3.4) +
+              '" rx="8" ry="' + (plan ? 8 : 4.2) + '" fill="' + stud + '"/>');
+          }
+        }
+        pictures.push("</g>");
+      }
+    }
+    return { viewBox, svg: pictures.join("") };
+  }
+  return { picture };
+})();
+if (typeof module !== "undefined") module.exports = BrickDraw;
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const data = JSON.parse($("design").textContent);
+  const { rows, steps, capacity } = data;
+  const key = "brickbot.water." + data.revision;
+  const total = rows.reduce((n, row) => n + row.quantity, 0);
+  const text = (id, value) => { $(id).textContent = value; };
+  const pressed = (el, value) => el.setAttribute("aria-pressed", String(value));
+  let saved = null, selected = -1;
+  try { saved = JSON.parse(localStorage.getItem(key)); } catch { /* optional */ }
+  const state = Brickbook.restore(data, saved);
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+      text("saved", "已保存在此浏览器");
+    } catch {
+      text("saved", "仅在本页保留进度");
+    }
+  }
+
+  function changeTab(tab) {
+    for (const button of document.querySelectorAll("[data-tab]")) {
+      const active = tab === button.dataset.tab;
+      pressed(button, active);
+      $(button.dataset.tab).hidden = !active;
+    }
+  }
+  for (const button of document.querySelectorAll("[data-tab]")) {
+    button.onclick = () => changeTab(button.dataset.tab);
+  }
+  $("to-parts").onclick = () => changeTab("parts");
+  $("to-build").onclick = () => changeTab("build");
+  $("print").onclick = () => window.print();
+  text("facts", total + " 件积木　·　" + steps.length + " 个步骤　·　目标 " + capacity.target_ml + " mL");
+
+  function sample(row) {
+    return '<span class="sample c' + row.color + '" aria-hidden="true"></span>';
+  }
+  function partName(row) {
+    return "<span>" + row.label + "<small>" + row.part + " · " + row.tone + " " + row.color + "</small></span>";
+  }
+
+  function draw() {
+    const { current, plan } = state;
+    const geometry = BrickDraw.picture(data, current, plan, selected);
+    const model = $("model");
+    model.setAttribute("viewBox", geometry.viewBox);
+    model.innerHTML = geometry.svg;
+    const caption = current ? "第 " + current + " 步 · " + steps[current - 1].title : "成品预览";
+    text("drawing-caption", caption);
+    model.setAttribute("aria-label", caption + (plan ? "俯视图" : "立体图"));
+    text("drawing-key", selected >= 0 ? "绿色为选中的 " + rows[selected].part + " · 再点一次取消"
+      : current > 1 ? "浅色为已搭好的部分 · 点选本步零件查看位置"
+        : current === 1 ? "底板凸点朝上 · 每边 16 个凸点" : "切换俯视图，看看两侧握持耳的位置");
+    pressed($("iso"), !plan);
+    pressed($("plan"), plan);
+    for (const b of $("step-parts").querySelectorAll("button")) {
+      pressed(b, Number(b.dataset.sku) === selected);
+    }
+  }
+
+  const stepButtons = Array.from({ length: steps.length + 1 }, (_, i) => {
+    const button = document.createElement("button");
+    button.textContent = i || "成品";
+    button.onclick = () => go(i);
+    $("steps").append(button);
+    return button;
+  });
+
+  function go(current) {
+    state.current = current;
+    selected = -1;
+    const count = state.done.filter(Boolean).length;
+    const all = count === steps.length;
+    for (const [i, b] of stepButtons.entries()) {
+      const done = i > 0 && state.done[i - 1];
+      b.classList.toggle("complete", done);
+      pressed(b, i === current);
+      b.setAttribute("aria-label", i ? "第 " + i + " 步" + (done ? "，已搭好" : "") : "成品预览");
+    }
+    text("progress-label", "已搭好 " + count + " / " + steps.length + " 步");
+    $("progress").max = steps.length;
+    $("progress").value = count;
+    $("clear-progress").disabled = count === 0;
+    $("paging").hidden = !current;
+    $("previous").disabled = current <= 1;
+    $("next").disabled = current === steps.length;
+    const list = $("step-parts");
+    list.replaceChildren();
+    if (current === 0) {
+      text("title", all ? "九步搭完了" : "从一块底板开始");
+      text("instruction", all ? "对照俯视图，确认两块握持板向外各露两排凸点，再检查四条杯壁是否齐平。"
+        : "搭六层交错的杯壁，夹入两个握持耳，再加一圈砖收口。你可以先清点手边的积木，或直接跟图搭建。");
+      text("summary", "按颜色准备");
+      const colors = [...new Set(rows.map(r => r.color))];
+      for (const color of colors) {
+        const same = rows.filter(r => r.color === color);
+        const n = same.reduce((sum, r) => sum + r.quantity, 0);
+        const box = document.createElement("div");
+        box.className = "part-summary";
+        box.innerHTML = sample(same[0]) + "<span>" + same[0].tone + " " + color +
+          "</span><strong>" + n + " 件</strong>";
+        list.append(box);
+      }
+      const resume = 1 + state.done.indexOf(false);
+      text("action", all ? "查看估算容量 →" : (count === 0 ? "开始搭建 →" : "继续第 " + resume + " 步 →"));
+      $("action").onclick = () => all ? changeTab("measure") : go(resume);
+    } else {
+      const step = steps[current - 1];
+      text("title", step.title);
+      text("instruction", step.note);
+      text("summary", "本步新增 " + step.pieces.length + " 件");
+      for (const [sku, n] of Brickbook.stepParts(step)) {
+        const b = document.createElement("button");
+        b.dataset.sku = sku;
+        b.innerHTML = sample(rows[sku]) + partName(rows[sku]) + "<strong>× " + n + "</strong>";
+        b.onclick = () => { selected = selected === sku ? -1 : sku; draw(); };
+        list.append(b);
+      }
+      const done = state.done[current - 1];
+      text("action", done ? "已搭好 · 撤销勾选" : "完成本步 ✓");
+      $("action").onclick = () => {
+        state.done[current - 1] = !done;
+        go(done ? current : (current < steps.length ? current + 1 : 0));
+      };
+    }
+    draw();
+    save();
+  }
+
+  $("previous").onclick = () => go(state.current - 1);
+  $("next").onclick = () => go(state.current + 1);
+  $("iso").onclick = () => { state.plan = false; draw(); save(); };
+  $("plan").onclick = () => { state.plan = true; draw(); save(); };
+  $("clear-progress").onclick = () => {
+    if (window.confirm("清除搭建勾选？已清点的数量会保留。")) {
+      state.done.fill(false);
+      go(0);
+    }
+  };
+
+  const ledger = $("ledger");
+  ledger.innerHTML = '<div class="line labels"><span>型号 / 颜色</span><span>需要</span><span>已有</span><span>还缺</span></div>';
+  const quantities = rows.map((row, i) => {
+    const line = document.createElement("div");
+    line.className = "line";
+    const id = "owned-" + i;
+    line.innerHTML = '<label class="sku" for="' + id + '">' + sample(row) + partName(row) + '</label>' +
+      '<span>' + row.quantity + '</span><input id="' + id + '" type="text" inputmode="numeric" ' +
+      'autocomplete="off" aria-label="' + row.part + " " + row.tone + '已有数量">' +
+      '<output for="' + id + '"></output>';
+    ledger.append(line);
+    const input = line.querySelector("input");
+    input.value = state.stock[i] || "";
+    input.placeholder = "0";
+    input.oninput = recalculate;
+    return { input, output: line.querySelector("output") };
+  });
+
+  function recalculate() {
+    const counts = quantities.map(({ input, output }, i) => {
+      const n = Brickbook.stockCount(input.value);
+      const need = Math.max(0, rows[i].quantity - n);
+      output.textContent = n === null ? "—" : need;
+      output.classList.toggle("full", n !== null && !need);
+      input.setAttribute("aria-invalid", String(n === null));
+      return n;
+    });
+    const error = counts.includes(null);
+    $("print").disabled = error;
+    $("warning").hidden = !error;
+    if (error) {
+      $("csv").disabled = true;
+      text("stock-title", "数量需要修正");
+      text("stock-note", "修正后自动保存");
+      text("to-parts", "返回清单修正数量 →");
+      return;
+    }
+    state.stock = counts;
+    save();
+    const { items, missing, ready } = Brickbook.inventory(rows, counts);
+    text("stock-title", missing ? "已备 " + ready + " 件，还缺 " + missing + " 件" : "全部 " + ready + " 件已备齐");
+    text("stock-note", "共 " + rows.length + " 种型号与颜色组合，" + items.filter(i => i.need > 0).length + " 种需要补齐。");
+    text("to-parts", (missing ? "还缺 " + missing + " 件 · 清点零件" : "已备齐 · 查看清单") + " →");
+    $("csv").disabled = missing === 0;
+  }
+  $("csv").onclick = () => {
+    const { items, missing } = Brickbook.inventory(rows, state.stock);
+    if (!missing || $("csv").disabled) return;
+    const csv = Brickbook.shortageCSV(items);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "brickbot-missing.csv";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  $("clear-stock").onclick = () => {
+    if (window.confirm("清空手边已有的数量？搭建进度会保留。")) {
+      for (const { input } of quantities) input.value = "";
+      recalculate();
+    }
+  };
+
+  function measure(ml) {
+    state.target = ml;
+    $("volume").value = ml;
+    const { depth, limit, headroom, overflow } = Brickbook.level(capacity, ml);
+    text("amount", ml);
+    text("depth", "水深 " + depth.toFixed(1) + " mm");
+    $("water").style.height = depth / capacity.interior_mm[2] * 100 + "%";
+    $("margin").classList.toggle("over", overflow > 0);
+    text("margin", overflow > 0 ? "超过几何容积约 " + overflow.toFixed(1) + " mL"
+      : "水面距杯口约 " + headroom.toFixed(1) + " mm");
+    text("interior", "内腔 " + capacity.interior_mm.join(" × ") + " mm");
+    text("how", "内腔长、宽、高相乘得到 " + capacity.gross_ml.toFixed(3) + " mL。扣除底部 " +
+      capacity.base_stud_count + " 个凸点占用的 " + capacity.base_studs_displacement_ml.toFixed(3) +
+      " mL，可用空间约为 " + limit.toFixed(3) + " mL。");
+    save();
+  }
+  $("volume").oninput = e => measure(Number(e.target.value));
+  $("target").onclick = () => measure(capacity.target_ml);
+  recalculate();
+  measure(state.target);
+  go(state.current);
+})();
+</script>
+</body>
+</html>
