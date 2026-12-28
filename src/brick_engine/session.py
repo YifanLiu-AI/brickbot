@@ -39,6 +39,28 @@ class Sessions:
         return dict(instance=result['instance'], connection_count=len(connections),
                     supported_by=sorted({c['lower'] for c in connections}))
 
+    def add_batch(self, assembly_id, assembly, args):
+        """Commit the loaded copy once. Report the failed placement and original count."""
+        placements = args.get('placements')
+        if set(args) != {'placements'} or not isinstance(placements, list) or not placements:
+            raise AssemblyError('E_INPUT', 'Provide a nonempty placements array')
+        before = self.summary(assembly_id, assembly)
+        added = []
+        for index, placement in enumerate(placements):
+            try:
+                if not isinstance(placement, dict):
+                    raise AssemblyError('E_INPUT', 'Each placement must be a JSON object')
+                result = self.engine.add(assembly, **placement)
+            except AssemblyError as exc:
+                result = exc.result()
+            except (TypeError, ValueError, KeyError, IndexError, AttributeError) as exc:
+                result = AssemblyError('E_INPUT', str(exc)).result()
+            if result['status'] != 'pass':
+                return dict(result, **before, failed_index=index, rolled_back=True)
+            added.append(self.added(result))
+        self.save(assembly_id, assembly)
+        return dict(status='pass', **self.summary(assembly_id, assembly), added=added)
+
     def dispatch(self, op, args):
         e = self.engine
         args = dict(args)
@@ -56,20 +78,7 @@ class Sessions:
         if op == 'get':
             return dict(status='pass', **summary, instances=assembly['instances'])
         if op == 'add_batch':
-            placements = args.pop('placements')
-            if args or not isinstance(placements, list) or not placements:
-                raise AssemblyError('E_INPUT', 'Provide a nonempty placements array')
-            results = []
-            for index, placement in enumerate(placements):
-                try:
-                    result = e.add(assembly, **placement)
-                except AssemblyError as ex:
-                    result = ex.result()
-                if result['status'] != 'pass':
-                    return dict(result, **summary, failed_index=index, rolled_back=True)
-                results.append(self.added(result))
-            self.save(assembly_id, assembly)
-            return dict(status='pass', **self.summary(assembly_id, assembly), added=results)
+            return self.add_batch(assembly_id, assembly, args)
         if op == 'add':
             result = e.add(assembly, **args)
             if result['status'] != 'pass':

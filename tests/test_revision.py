@@ -164,3 +164,36 @@ def test_search_normalization_and_dat_suffix(e):
         assert e.search(query)==expected
     assert e.search('3001.dat')==e.search('3001')
     assert e.part('3001.dat')==e.part('3001.DAT')==e.part('3001')
+
+
+def test_export_uses_catalog_id_for_mixed_dat_aliases(e, tmp_path):
+    assembly = e.root('3001.dat', color=7)
+    e.add(assembly, part='3001.DAT', id='top', color=7,
+          target='base', target_stud=[0, 0], anchor=[0, 0])
+    assert [i['part'] for i in assembly['instances']] == ['3001', '3001']
+
+    # Existing JSON from older releases can contain both spellings.
+    assembly['instances'][0]['part'] = '3001.dat'
+    before = json.dumps(assembly)
+    e.export(assembly, tmp_path)
+    assert json.dumps(assembly) == before
+    ldr = (tmp_path / 'model.ldr').read_text()
+    assert ldr.count(' 3001.dat\n') == 2
+    assert '3001.dat.dat' not in ldr.lower()
+    assert (tmp_path / 'model.mpd').read_text().count('0 FILE 3001.dat\n') == 1
+    bom = json.loads((tmp_path / 'bom.json').read_text())
+    assert [(row['part'], row['color'], row['quantity']) for row in bom] == [('3001', 7, 2)]
+    scene = json.loads((tmp_path / 'scene.json').read_text())
+    assert list(scene['meshes']) == ['3001']
+    assert {i['part'] for i in scene['instances']} == {'3001'}
+    assert json.loads((tmp_path / 'validation.json').read_text())['status'] == 'pass'
+
+
+def test_shipped_dsh_model_still_assembles(e):
+    folder = Path(__file__).resolve().parents[1] / 'evidence/v0.2.2/delivery'
+    assembly = json.loads((folder / 'assembly.json').read_text())
+    check = e.validate(assembly)
+    assert check['status'] == 'pass'
+    assert len(assembly['instances']) == 40
+    assert len(check['connections']) == 488
+    assert len(check['order']['grouped_steps']) == 6

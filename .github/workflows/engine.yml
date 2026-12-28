@@ -1,0 +1,44 @@
+name: Assembly engine
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  assembly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Install the wheel with its LDraw library
+        run: |
+          python -m pip wheel --no-deps . -w "$RUNNER_TEMP/wheels"
+          python -m pip install "$RUNNER_TEMP"/wheels/*.whl pytest Pillow
+      - name: Verify geometry, connection rules, rollback and model export
+        run: |
+          python -m pytest -q -rs tests
+          python -I examples/bridge.py "$RUNNER_TEMP/bridge-output"
+      - name: Check all 11 tools through the packaged DSH adapter
+        run: |
+          export BRICK_ENGINE_PYTHON="$(command -v python)"
+          pack_dir=$(mktemp -d)
+          npm pack ./plugin --ignore-scripts --pack-destination "$pack_dir"
+          tar -xzf "$pack_dir"/*.tgz -C "$pack_dir"
+          BRICKBOT_PLUGIN="$pack_dir/package/index.mjs" node scripts/check_packed_plugin.mjs
+      - name: Verify the reference guide
+        run: |
+          python -B scripts/build_guide.py --check
+          node scripts/build_cover.cjs --check
+          node --test tests/guide.test.cjs

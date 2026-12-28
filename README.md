@@ -1,86 +1,99 @@
 # brickbot
 
-**把一盒散装积木搭成一只双耳杯。** 先清点手头的砖，导出缺件清单，再按图一层层搭。想做自己的设计，也可以用 Python 检查连接和碰撞，导出别人能接着搭的图纸。
+**用代码搭积木，检查它能不能按顺序装起来，再导出别人可以照着搭的 LDraw 模型和说明书。**
 
-[![Build guide](https://github.com/YifanLiu-AI/brickbot/actions/workflows/guide.yml/badge.svg)](https://github.com/YifanLiu-AI/brickbot/actions/workflows/guide.yml) [![65 件积木，9 个步骤](docs/badges/guide.svg)](reference/water-tool/instructions.md) [![Python 3.11+](docs/badges/python.svg)](pyproject.toml) [![代码采用 MIT](docs/badges/license.svg)](LICENSE)
+[![装配引擎](https://github.com/YifanLiu-AI/brickbot/actions/workflows/engine.yml/badge.svg)](https://github.com/YifanLiu-AI/brickbot/actions/workflows/engine.yml) [![Python 3.11+](docs/badges/python.svg)](pyproject.toml) [![示例手册检查](https://github.com/YifanLiu-AI/brickbot/actions/workflows/guide.yml/badge.svg)](https://github.com/YifanLiu-AI/brickbot/actions/workflows/guide.yml) [![MIT](docs/badges/license.svg)](LICENSE)
 
-**[下载离线搭建手册](https://github.com/YifanLiu-AI/brickbot/raw/refs/heads/main/examples/WaterTool.html)** · [零件清单 CSV](reference/water-tool/bom.csv) · [九步图解](reference/water-tool/steps-contact-sheet.png) · [LDraw 模型](reference/water-tool/model.mpd)
+[Python 和 JSON 命令](docs/engine.md) · [DSH 插件](plugin/README.md) · [助手技能](SKILL.md) · [复现与测试](docs/reproduce.md)
 
-[![双耳取水杯成品、第 8 步浅色旧件与新加的两块握持板，以及握持板的俯视位置](docs/guide.svg)](examples/WaterTool.html)
+![从灰色底板到两座桥墩，再到横跨两端的黄色桥面。三张图按引擎输出的装配顺序渲染。](docs/bridge.png)
 
-## 先搭一只杯子
+比如这座小桥，放好底板和两座桥墩，只需告诉 brickbot 桥面左端扣在哪个凸点。它会算出整块板的位置，找到右端的支撑，并检查下压安装时会不会被其他零件挡住。
 
-把 `WaterTool.html` 保存到电脑，双击打开。手册内置图纸和计算器，可以断网使用。
+Python、命令行和 DSH 插件共用同一个[装配引擎](src/brick_engine/engine.py)。仓库内置 **109 种矩形砖、板、光面板和底板**，附带对应的 LDraw 源文件、网格和连接点数据。
 
-1. **清点零件。** 对着桌上的积木填写已有数量。比如只找到一块米色 `3035`，另一块就会留在缺件清单里。可以下载 CSV，或打印整份备料表。
-2. **看图搭建。** 切到第 8 步，点选 `4 × 8 板`。两块握持板会变绿，俯视图可以数出每侧露在外面的两排凸点。按「完成本步」记录进度。
-3. **估算容量。** 把滑块拨到 500 mL，水深约 54.7 mm，距杯口约 15.7 mm。计算假设接缝不漏水，实物的密封性和握持强度仍需实测。
+## 第一次搭建
 
-手册按编号和颜色分开清点。完整模型用浅灰 25 件、深灰 38 件、米色 2 件。浏览器允许本地存储时，重新打开同一份文件可以接着搭。
+在仓库根目录安装 Python 包。下面用 uv 建一个独立环境。
 
-| LDraw 编号 | 零件 | 浅灰 71 | 深灰 72 | 米色 19 |
-|---|---|---:|---:|---:|
-| 91405 | 16 × 16 板 | 1 | — | — |
-| 2456 | 2 × 6 砖 | 12 | 16 | — |
-| 3007 | 2 × 8 砖 | 12 | 16 | — |
-| 2445 | 2 × 12 板 | — | 2 | — |
-| 3020 | 2 × 4 板 | — | 4 | — |
-| 3035 | 4 × 8 板 | — | — | 2 |
-
-[成品原图](reference/water-tool/finished.png) · [内腔剖视](reference/water-tool/cutaway.png) · [第 8 步零件](reference/water-tool/step-parts/008.png) · [容量数据](reference/water-tool/capacity.json)
-
-## 复查这份图纸
-
-检出仓库后，在根目录运行。第一条命令只用 Python 3.11+ 标准库。它核对零件表、装配位置、每步依赖和容量，再检查网页是否与源文件一致。
-
-```bash
-python3 scripts/build_guide.py --check
+```sh
+git clone https://github.com/YifanLiu-AI/brickbot.git
+cd brickbot
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -e .
+.venv/bin/python examples/bridge.py bridge-output
 ```
 
-预期输出为 `WaterTool.html OK · 65 pieces · 9 steps · 644.637 mL`。
+[小桥示例](examples/bridge.py) 会在新目录 `bridge-output/` 里写出模型、零件表和装配说明。预期结果是 `pass`、4 件、16 处连接，按底板、两座桥墩、桥面分成 3 步。用支持 LDraw 的软件打开 `model.mpd`，或直接查看 `instructions.md`。
 
-修改手册后，用 Python 和 Node.js 24 重建页面并跑测试。无需安装 npm 包或下载 LDraw 完整库。
+只想用命令行，也可以在已安装 uv 的环境里直接查询零件。
 
-```bash
-python3 scripts/build_guide.py
-node scripts/build_cover.cjs
-python3 -B -m unittest discover -s tests -p test_guide.py -v
-node --test tests/guide.test.cjs
+```sh
+echo '{"op":"search","query":"Brick 2x4"}' | uvx git+https://github.com/YifanLiu-AI/brickbot
 ```
 
 ## 设计自己的模型
 
-装好 [uv](https://docs.astral.sh/uv/)，在仓库根目录运行下面两行。首次使用会安装引擎依赖。`3001` 是一块 2 × 4 砖，返回的 `grid` 给出可选的行列范围。
-
-```sh
-uv sync
-echo '{"op":"describe","part":"3001"}' | uv run brickbot
-```
-
-从一块底板开始，选一个已存在的凸点和新砖底部的对应位置。下面的例子用 `uv run python` 执行，会把零件清单、模型与步骤写到 `output/`。
+从目录里查找合适的砖，再用 `describe` 查看局部网格。下面用 `3035` 底板、两块 `3003` 和一块 `3034` 搭出图里的桥。
 
 ```python
 from brick_engine import Engine
 
 engine = Engine()
-model = engine.root("91405", id="base")
-engine.add(
-    model, part="3001", id="wall", color=7,
-    target="base", target_stud=[2, 2], anchor=[0, 0], rotation=0,
-)
-assert engine.validate(model)["status"] == "pass"
-engine.export(model, "output")
+model = engine.root("3035", id="base", color=71)
+
+for name, column in [("left", 0), ("right", 6)]:
+    engine.add(model, part="3003", id=name, color=4,
+               target="base", target_stud=[column, 1], anchor=[0, 0])
+
+engine.add(model, part="3034", id="deck", color=14,
+           target="left", target_stud=[0, 0], anchor=[0, 0])
+
+check = engine.validate(model)
+if check["status"] == "pass":
+    engine.export(model, "my-bridge")
+else:
+    print(check["geometry"]["issues"])
 ```
 
-引擎按 LDraw 几何提取接口。当前快照覆盖 [109 件矩形零件](evidence/coverage.json)，其中 94 件验证完整，15 件仍有待确认的接口或几何条件。网页手册针对双耳杯设计。自己的模型可以查看引擎输出的 `instructions.md`、`bom.csv` 和 `model.mpd`。
+- `target_stud` 选已装零件的凸点，`anchor` 选新件底部的接收点，两者都按各自旋转前的局部 `[列, 行]` 编号，从 0 开始。相邻凸点中心相距 8 mm。
+- `propose` 预览位置，`add` 检查实体碰撞和竖直插入路径后再安装。试着把右侧桥墩也放在第 0 列，会得到 `E_COLLISION`，已装好的部分保持原样。
+- `validate` 检查整套模型的支撑、接口、碰撞和安装顺序。`order` 同时给出逐件依赖和分组步骤。
 
-| 想继续做什么 | 从哪里开始 |
-|---|---|
-| 理解局部坐标、验证结果和 CLI 参数 | [引擎指南](docs/engine.md) |
-| 让编程助手逐件装配 | [工具使用说明](SKILL.md) · [DSH 插件](plugin/README.md) |
-| 了解手册的使用场景与验收方法 | [产品需求](docs/PRD.md) |
-| 改图纸或页面 | [模型数据](reference/water-tool/) · [参考模型生成器](scripts/build_reference.py) · [手册源文件](guide/) |
+## 接入自己的工具
 
-## 许可
+### JSON 命令行
 
-brickbot 与 LEGO 官方无隶属关系。代码采用 [MIT](LICENSE)。LDraw 来源和派生几何按[零件目录](src/brick_engine/data/catalog.json)记录各自的作者和许可，见 [CAlicense](src/brick_engine/data/ldraw/CAlicense.txt) 和 [CAlicense4](src/brick_engine/data/ldraw/CAlicense4.txt)。
+```sh
+echo '{"op":"catalog","category":"Brick"}' | .venv/bin/brickbot
+echo '{"op":"describe","part":"3001.dat","compact":true}' | .venv/bin/brickbot
+.venv/bin/brickbot --serve --state-directory .brickbot
+```
+
+单次命令从标准输入或 `--input` 读一个 JSON 对象。把 `root` 或 `add` 返回的 `assembly` 传给下一次操作。旧命令名 `brick-engine` 仍可用。
+
+常驻模式每行接收一条 JSON 请求。先输入 `{"op":"root","part":"3035"}`，之后通过返回的 `assembly_id` 继续搭建。状态保存在指定目录，重启后可以用 `get` 继续。
+
+### DSH 插件和助手技能
+
+[DSH 插件](plugin/README.md) 提供 11 个工具。安装 `npx jsr add @shiyi/brickbot` 后，将 `index.mjs` 加入 DSH 的插件配置。要使用当前检出的引擎，启动 DSH 前执行 `export BRICK_ENGINE_PYTHON="$PWD/.venv/bin/python"`。
+
+先用 `lego_catalog` 和 `lego_describe` 选件，再用 `lego_root` 创建模型。`lego_add_batch` 能把一层砖按顺序装好，其中任何一件失败，整批回滚并返回失败位置。`lego_validate` 和 `lego_order` 用来复核，`lego_export` 在几何验收通过后交付图纸。[SKILL.md](SKILL.md) 提供助手可直接照着执行的完整流程。
+
+## 导出物
+
+| 文件 | 用途 |
+| --- | --- |
+| `model.mpd`、`model.ldr` | 自包含的 LDraw 模型和引用零件库的模型，均带 `0 STEP` 分步标记 |
+| `bom.csv`、`bom.json` | 按零件编号和颜色统计数量 |
+| `instructions.md`、`steps.json` | 分步说明、每步新增件和逐件装配依赖 |
+| `assembly.json`、`validation.json` | 实例、连接、几何检查和待核实项 |
+| `scene.json` | 供渲染器使用的三角网格、边线、颜色、位姿和步骤 |
+
+引擎目前支持矩形件绕 Y 轴以 90° 为单位旋转、沿竖直方向安装。[目录记录](evidence/coverage.json)中 94 种零件完整通过验证，15 种标记为 `unknown`。几何检查能发现干涉、悬空和顺序冲突，夹持力、承重和防水性仍需实物测试。
+
+## 更大的例子
+
+[双耳取水杯](docs/water-tool.md) 演示了 65 件积木如何分成 9 步，交错搭墙并夹住两块握持板。下载[离线搭建手册](https://github.com/YifanLiu-AI/brickbot/raw/refs/heads/main/examples/WaterTool.html)可以清点手头的砖、导出缺件清单，或逐步查看新增零件。另有一份[通过 DSH 完成的独立设计](evidence/v0.2.2/README.md)，共 40 件、6 步。
+
+[产品说明](docs/PRD.md) · [装配规则与错误码](docs/engine.md) · [代码采用 MIT 许可](LICENSE)。LDraw 文件与衍生几何沿用各自的原始许可。brickbot 由社区独立维护，与 LEGO 官方无隶属关系。

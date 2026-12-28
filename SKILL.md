@@ -5,7 +5,7 @@ description: Assemble geometry-verified rectangular LEGO parts with local intege
 
 # 乐高装配核心 0.2.2
 
-安装 `dist/brickbot-0.2.2-py3-none-any.whl`；任意能执行命令的 agent 可调用 `brick-engine`。每次输入一个 JSON 对象，返回一个 JSON 对象；0=pass，10=unknown，其余为错误。109 件中 94 件完整验证、15 件 unknown，共 13,327 个已提取接口。
+从项目根目录运行 `uv tool install .` 安装 `brickbot` 和兼容命令 `brick-engine`。也可以从仓库地址安装，见下方示例。每次输入一个 JSON 对象，返回一个 JSON 对象；0=pass，10=unknown，其余为错误。109 件中 94 件完整验证、15 件 unknown，共 13,327 个已提取接口。
 
 1. `catalog` 按类别全列零件，或 `search` 找件；`describe` 查尺寸、网格和状态。只使用 `validation.status=pass` 的件。接口多于 64 个默认精简，强制精简用 `compact:true`；需要逐个接口证据时用 `compact:false`。
 2. `root` 创建地面基底。+Y 向下，1 LDU=0.4 mm。
@@ -19,8 +19,8 @@ description: Assemble geometry-verified rectangular LEGO parts with local intege
 完整 CLI 状态传递示例：
 
 ```sh
-python3 -m venv .lego-venv
-.lego-venv/bin/pip install /ABSOLUTE/PATH/core/dist/brickbot-0.2.2-py3-none-any.whl
+uv venv --python 3.12 .lego-venv
+uv pip install --python .lego-venv/bin/python git+https://github.com/YifanLiu-AI/brickbot.git
 .lego-venv/bin/python <<'PY'
 import json, subprocess
 from pathlib import Path

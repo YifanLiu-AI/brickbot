@@ -97,7 +97,7 @@ class Engine:
         r=globals()['rotation'](rotation)
         if not np.allclose(r@b['axis'],-np.array(a['axis'])):raise AssemblyError('E_AXIS','Connector axes do not oppose',suggestion='Use a supported quarter turn')
         position=(self.world(old,a)-r@b['position']).tolist()
-        inst=dict(id=id or f'p{len(assembly.get("instances",[]))+1}',part=part,position=position,rotation=rotation,structure=structure,color=color)
+        inst=dict(id=id or f'p{len(assembly.get("instances",[]))+1}',part=self.part(part)["id"],position=position,rotation=rotation,structure=structure,color=color)
         return {'status':'pass','instance':inst,'connection':dict(lower=target,upper=inst['id'],lower_interface=target_interface,upper_interface=interface),'rigid_transform':r.tolist()}
     def add(self,assembly,**args):
         proposal=self.propose(assembly,**args); inst=proposal['instance']
@@ -111,7 +111,7 @@ class Engine:
         return {'status':'pass','instance':inst,'connections':[c for c in assembly['connections'] if c['upper']==inst['id']]}
     def root(self,part,id='base',color=7):
         p=self.part(part)
-        return {'schema_version':1,'ground_y':p['bbox'][1][1],'instances':[dict(id=id,part=part,position=[0,0,0],rotation=0,structure='base',color=color)],'connections':[]}
+        return {'schema_version':1,'ground_y':p['bbox'][1][1],'instances':[dict(id=id,part=p['id'],position=[0,0,0],rotation=0,structure='base',color=color)],'connections':[]}
     def connections(self,assembly):
         studs={}; out=[]
         for inst in assembly['instances']:
@@ -170,7 +170,16 @@ class Engine:
         except AssemblyError as e:issues.append(e.result());order=None
         return {'status':'fail' if any(i['status']=='fail' for i in issues) else 'unknown' if issues else 'pass','geometry':{'status':'fail' if any(i['status']=='fail' for i in issues) else 'unknown' if issues else 'pass','issues':issues},'connections':con,'degrees_of_freedom':dof,'load_capacity':{'status':'unknown','reason':'No measured clutch force, material or load-test data'},'watertightness':{'status':'unknown','reason':'Seamless/no-leak assumption supplied by user'},'order':order}
     def export(self,assembly,directory):
-        dest=Path(directory);dest.mkdir(parents=True,exist_ok=True);order=self.order(assembly); lookup={i['id']:i for i in assembly['instances']};lines=['0 LDraw brick-engine assembly','0 Units LDU; +Y down']
+        # Previously saved models may use both 3001 and 3001.dat. Normalize once
+        # for all export formats, keeping the caller's assembly unchanged.
+        instances = [dict(instance, part=self.part(instance['part'])['id'])
+                     for instance in assembly['instances']]
+        assembly = dict(assembly, instances=instances)
+        dest = Path(directory)
+        dest.mkdir(parents=True, exist_ok=True)
+        order = self.order(assembly)
+        lookup = {instance['id']: instance for instance in instances}
+        lines = ['0 LDraw brick-engine assembly', '0 Units LDU; +Y down']
         for step in order['grouped_steps']:
             for id in step['add']:
                 i=lookup[id];r=rotation(i.get('rotation',0));lines.append('1 '+str(i.get('color',4))+' '+' '.join(f'{v:g}' for v in i['position']+r.ravel().tolist())+' '+i['part']+'.dat')
@@ -210,7 +219,7 @@ class Engine:
         from .geometry import LDraw
         line_library=LDraw(self.data/"ldraw")
         meshes={}
-        for id in {i['part'] for i in insts} if (insts:=assembly['instances']) else []:
+        for id in sorted({i['part'] for i in instances}):
             with gzip.open(self.data/self.part(id)['mesh'],'rt') as f:meshes[id]=json.load(f)
             edges,conditional=line_library.edge_lines(self.part(id)['source']['file'])
             meshes[id]['edges']=edges.round(6).tolist()

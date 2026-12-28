@@ -86,8 +86,13 @@ def test_server_recovers_from_bad_request(tmp_path):
     assert process.returncode == 0 and process.stderr.read() == ''
 
 
-def test_invalid_batch_never_commits(sessions):
+@pytest.mark.parametrize('bad', [{}, None, [], {'unexpected': True}])
+def test_invalid_batch_never_commits(sessions, bad):
     handle = sessions.dispatch('root', dict(part='3001'))['assembly_id']
-    result, _ = respond(sessions.engine, json.dumps(dict(op='add_batch', assembly_id=handle, placements=[placement(), {}])), sessions)
+    batch = dict(op='add_batch', assembly_id=handle, placements=[placement(), bad])
+    result, code = respond(sessions.engine, json.dumps(batch), sessions)
+    assert code == 2 and result['error']['code'] == 'E_INPUT'
+    assert result['failed_index'] == 1 and result['rolled_back'] is True
+    assert result['assembly_id'] == handle and result['part_count'] == 1
     assert result['status'] == 'fail'
     assert len(sessions.load(handle)['instances']) == 1
